@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Interaktif IPAS Kelas 6 - Sistem Pencernaan Manusia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            /* Lapisan warna semi-transparan (overlay) dikombinasikan dengan gambar background */
+            background-image: linear-gradient(rgba(255, 247, 237, 0.85), rgba(254, 215, 170, 0.85)), url('https://i.ibb.co.com/LGg0V7t/Chat-GPT-Image-2-Agu-2026-03-02-47-1.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
+        .quiz-card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border-top: 8px solid #f97316; /* Orange-500 */
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .option-btn.selected {
+            background-color: #3b82f6; /* Blue-500 */
+            color: white;
+            border-color: #2563eb; /* Blue-600 */
+        }
+        .option-btn.correct {
+            background-color: #22c55e; /* Green-500 */
+            color: white;
+            border-color: #16a34a; /* Green-600 */
+        }
+        .option-btn.incorrect {
+            background-color: #ef4444; /* Red-500 */
+            color: white;
+            border-color: #dc2626; /* Red-600 */
+        }
+        
+        /* Animasi confetti */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #fcd34d;
+            animation: confetti-fall 3s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-4xl bg-white rounded-3xl p-6 md:p-10 quiz-card relative overflow-hidden">
+        
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-orange-600 flex items-center justify-center gap-3">
+                <i class="fa-solid fa-utensils text-red-500"></i> Eksplorasi Pencernaan!
+            </h1>
+            <p class="text-gray-500 mt-2 font-medium">Kuis IPAS Kelas 6 - Organ, Proses, dan Enzim</p>
+            
+            <!-- Progress Bar -->
+            <div class="w-full bg-orange-100 rounded-full h-4 mt-6 border border-orange-200" id="progress-container" style="display: none;">
+                <div class="bg-gradient-to-r from-orange-400 to-red-500 h-full rounded-full transition-all duration-500 shadow-sm" id="progress-bar" style="width: 0%"></div>
+            </div>
+            <p class="text-sm font-bold text-orange-400 mt-2" id="question-counter" style="display: none;">Soal 1 dari 30</p>
+        </header>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center py-8">
+            <div class="mb-8">
+                <div class="w-40 h-40 mx-auto bg-orange-50 rounded-full flex items-center justify-center mb-6 shadow-inner border-4 border-orange-100">
+                    <i class="fa-solid fa-apple-whole text-7xl text-orange-500"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800">Siap Menjelajah Tubuhmu?</h2>
+                <p class="text-gray-600 mt-3 max-w-lg mx-auto">Mari uji pengetahuanmu tentang organ pencernaan, pencernaan mekanik & kimiawi, serta berbagai macam enzim dengan 30 soal seru!</p>
+            </div>
+            <button id="start-btn" class="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg transform transition hover:scale-105 active:scale-95 flex items-center mx-auto gap-3">
+                <i class="fa-solid fa-play"></i> Mulai Petualangan
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" style="display: none;">
+            
+            <div id="question-container" class="mb-6">
+                <!-- Tipe Pertanyaan Badge -->
+                <span id="question-type-badge" class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full mb-3 font-semibold uppercase tracking-wide">
+                    Tipe Soal
+                </span>
+                
+                <!-- Pertanyaan -->
+                <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-gray-800 mb-6 leading-relaxed">
+                    Pertanyaan akan muncul di sini.
+                </h2>
+                
+                <!-- Opsi Jawaban (Dynamic) -->
+                <div id="options-container" class="space-y-3">
+                    <!-- Opsi akan digenerate oleh JS -->
+                </div>
+            </div>
+
+            <!-- Pesan Feedback (Benar/Salah) -->
+            <div id="feedback-message" class="hidden mb-4 p-4 rounded-xl font-semibold flex items-center gap-3">
+                <i id="feedback-icon" class="fa-solid fa-circle-check text-2xl"></i>
+                <span id="feedback-text">Jawaban kamu benar!</span>
+            </div>
+
+            <!-- Pembahasan -->
+            <div id="explanation-container" class="hidden mb-6 p-5 bg-yellow-50 border-l-4 border-yellow-400 rounded-r-xl">
+                <h3 class="font-bold text-yellow-800 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb"></i> Pembahasan
+                </h3>
+                <p id="explanation-text" class="text-gray-700 leading-relaxed"></p>
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="flex flex-col sm:flex-row justify-between gap-3 mt-8">
+                <button id="submit-btn" class="w-full sm:w-auto bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-xl shadow transition hidden">
+                    Cek Jawaban
+                </button>
+                <button id="next-btn" class="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-8 rounded-xl shadow transition hidden ml-auto">
+                    Soal Berikutnya <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="text-center py-8" style="display: none;">
+            <div class="mb-6">
+                <div class="w-32 h-32 mx-auto bg-orange-100 rounded-full flex items-center justify-center mb-4">
+                    <i class="fa-solid fa-trophy text-6xl text-yellow-500"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800">Kuis Selesai!</h2>
+                <p class="text-gray-600 mt-2">Hebat, kamu telah menyelesaikan petualangan sistem pencernaan!</p>
+            </div>
+            
+            <div class="bg-orange-50 rounded-2xl p-6 mb-8 inline-block shadow-inner border border-orange-100">
+                <p class="text-lg text-gray-500 font-semibold">Skor Kamu</p>
+                <p id="final-score" class="text-5xl font-extrabold text-orange-600 my-2">0 / 30</p>
+                <p id="score-message" class="text-md font-medium text-gray-700"></p>
+            </div>
+
+            <div class="space-y-4">
+                <button id="restart-btn" class="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-3 px-8 rounded-xl shadow transition flex items-center justify-center mx-auto gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> Main Lagi
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Soal berdasarkan materi yang diberikan
+        const questions = [
+            {
+                id: 1,
+                type: "multiple_choice",
+                question: "Apa pengertian enzim dalam sistem pencernaan manusia?",
+                options: [
+                    "Zat yang memperlambat reaksi kimia dalam tubuh.",
+                    "Senyawa protein yang berfungsi mempercepat reaksi kimia tanpa ikut bereaksi.",
+                    "Zat makanan yang diserap oleh dinding usus halus.",
+                    "Organ yang berfungsi menghancurkan makanan secara mekanik."
+                ],
+                correctAnswer: "Senyawa protein yang berfungsi mempercepat reaksi kimia tanpa ikut bereaksi.",
+                explanation: "Berdasarkan materi, Enzim adalah senyawa protein yang berfungsi sebagai biokatalisator, yaitu zat yang mempercepat reaksi kimia dalam tubuh tanpa ikut bereaksi atau berubah menjadi zat lain."
+            },
+            {
+                id: 2,
+                type: "true_false",
+                question: "Benar atau Salah: Satu jenis enzim dapat bekerja untuk semua jenis zat makanan (karbohidrat, protein, dan lemak sekaligus).",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Salah",
+                explanation: "Salah. Ciri-ciri enzim adalah bekerja secara SPESIFIK, artinya satu jenis enzim hanya bekerja pada satu jenis zat makanan tertentu (misalnya, amilase khusus untuk karbohidrat/amilum)."
+            },
+            {
+                id: 3,
+                type: "multiple_choice",
+                question: "Enzim yang dihasilkan oleh kelenjar ludah di rongga mulut adalah...",
+                options: [
+                    "Pepsin",
+                    "Lipase",
+                    "Amilase (Ptialin)",
+                    "Renin"
+                ],
+                correctAnswer: "Amilase (Ptialin)",
+                explanation: "Enzim Amilase (Ptialin) dihasilkan oleh kelenjar ludah di mulut dan berfungsi mengubah karbohidrat (amilum) menjadi gula sederhana (maltosa)."
+            },
+            {
+                id: 4,
+                type: "multiple_select",
+                question: "Manakah dari enzim di bawah ini yang diproduksi oleh PANKREAS? (Pilih semua yang benar)",
+                options: [
+                    "Amilase Pankreas",
+                    "Pepsin",
+                    "Tripsin",
+                    "Lipase",
+                    "Laktase"
+                ],
+                correctAnswers: ["Amilase Pankreas", "Tripsin", "Lipase"],
+                explanation: "Pankreas menghasilkan enzim Amilase Pankreas (mengubah amilum jadi maltosa), Tripsin (mengubah protein/pepton jadi asam amino), dan Lipase (mengubah lemak menjadi asam lemak dan gliserol)."
+            },
+            {
+                id: 5,
+                type: "multiple_choice",
+                question: "Di lambung terdapat enzim yang berfungsi mengubah protein menjadi pepton. Enzim tersebut dibantu oleh asam klorida (HCl). Apa nama enzim ini?",
+                options: [
+                    "Renin",
+                    "Pepsin",
+                    "Tripsin",
+                    "Sukrase"
+                ],
+                correctAnswer: "Pepsin",
+                explanation: "Pepsin dihasilkan oleh dinding lambung, bekerja di lambung untuk mengubah protein menjadi pepton dengan bantuan HCl."
+            },
+            {
+                id: 6,
+                type: "true_false",
+                question: "Benar atau Salah: Enzim dapat rusak atau tidak aktif jika berada pada suhu yang terlalu tinggi.",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Benar",
+                explanation: "Benar. Salah satu ciri enzim adalah bekerja optimal pada suhu tertentu dan dapat rusak jika suhu terlalu tinggi."
+            },
+            {
+                id: 7,
+                type: "multiple_choice",
+                question: "Ibu memberikan adik susu. Di dalam lambung adik, terdapat enzim yang khusus menggumpalkan protein kasein pada susu tersebut. Enzim apakah itu?",
+                options: [
+                    "Renin",
+                    "Pepsin",
+                    "Laktase",
+                    "Maltase"
+                ],
+                correctAnswer: "Renin",
+                explanation: "Renin dihasilkan oleh dinding lambung dan berfungsi khusus menggumpalkan protein kasein pada susu."
+            },
+            {
+                id: 8,
+                type: "multiple_select",
+                question: "Enzim apa saja yang dihasilkan oleh Dinding Usus Halus? (Pilih semua yang benar)",
+                options: [
+                    "Maltase",
+                    "Sukrase",
+                    "Laktase",
+                    "Lipase"
+                ],
+                correctAnswers: ["Maltase", "Sukrase", "Laktase"],
+                explanation: "Dinding usus halus menghasilkan Maltase (mengubah maltosa jadi glukosa), Sukrase (mengubah sukrosa jadi glukosa+fruktosa), dan Laktase (mengubah laktosa jadi glukosa+galaktosa)."
+            },
+            {
+                id: 9,
+                type: "multiple_choice",
+                question: "Enzim Lipase memiliki tugas penting di usus halus. Apa fungsi dari enzim Lipase?",
+                options: [
+                    "Mengubah amilum menjadi maltosa",
+                    "Mengubah lemak menjadi asam lemak dan gliserol",
+                    "Mengubah protein menjadi asam amino",
+                    "Menggumpalkan kasein susu"
+                ],
+                correctAnswer: "Mengubah lemak menjadi asam lemak dan gliserol",
+                explanation: "Lipase dihasilkan oleh pankreas dan bekerja di usus halus untuk mengubah lemak menjadi asam lemak dan gliserol."
+            },
+            {
+                id: 10,
+                type: "true_false",
+                question: "Benar atau Salah: Tujuan utama pencernaan dengan enzim adalah mengubah zat makanan yang besar menjadi molekul yang lebih kecil dan sederhana agar BISA diserap oleh tubuh.",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Benar",
+                explanation: "Benar. Kesimpulan materinya adalah enzim mengubah zat besar/kompleks menjadi bentuk lebih sederhana agar nutrisinya dapat diserap oleh dinding usus dan digunakan oleh tubuh."
+            },
+            {
+                id: 11,
+                type: "multiple_choice",
+                question: "Apa yang dimaksud dengan pencernaan mekanik?",
+                options: [
+                    "Menghancurkan makanan menggunakan bantuan enzim pencernaan.",
+                    "Menghancurkan dan meremas makanan secara fisik agar ukurannya menjadi lebih kecil.",
+                    "Menyerap sari-sari makanan untuk diedarkan ke seluruh tubuh.",
+                    "Membuang sisa makanan yang sudah tidak berguna."
+                ],
+                correctAnswer: "Menghancurkan dan meremas makanan secara fisik agar ukurannya menjadi lebih kecil.",
+                explanation: "Pencernaan mekanik adalah proses mengubah ukuran makanan dari besar menjadi kecil secara fisik, contohnya dikunyah oleh gigi atau diremas oleh dinding lambung."
+            },
+            {
+                id: 12,
+                type: "true_false",
+                question: "Benar atau Salah: Proses pencernaan kimiawi hanya terjadi di dalam lambung saja.",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Salah",
+                explanation: "Salah. Pencernaan kimiawi terjadi di beberapa organ, yaitu di mulut (enzim ptialin), di lambung (pepsin, renin), dan di usus halus (berbagai enzim pankreas dan usus)."
+            },
+            {
+                id: 13,
+                type: "multiple_select",
+                question: "Organ pencernaan mana sajakah yang melakukan pencernaan secara MEKANIK? (Pilih semua yang benar)",
+                options: [
+                    "Mulut",
+                    "Kerongkongan",
+                    "Lambung",
+                    "Usus Besar"
+                ],
+                correctAnswers: ["Mulut", "Lambung"],
+                explanation: "Pencernaan mekanik terjadi di Mulut (dikunyah oleh gigi) dan di Lambung (diremas dan diaduk oleh otot dinding lambung)."
+            },
+            {
+                id: 14,
+                type: "multiple_choice",
+                question: "Gerakan meremas-remas dan mendorong makanan menuju lambung yang dilakukan oleh dinding kerongkongan disebut...",
+                options: [
+                    "Gerak Parabolik",
+                    "Gerak Peristaltik",
+                    "Gerak Mekanik",
+                    "Gerak Kimiawi"
+                ],
+                correctAnswer: "Gerak Peristaltik",
+                explanation: "Gerak peristaltik adalah gerakan otot dinding kerongkongan yang berkontraksi (meremas dan mendorong) agar makanan bisa masuk ke dalam lambung."
+            },
+            {
+                id: 15,
+                type: "multiple_choice",
+                question: "Organ pencernaan yang memiliki jonjot-jonjot (vili) sebagai tempat penyerapan sari-sari makanan ke dalam darah adalah...",
+                options: [
+                    "Lambung",
+                    "Usus Besar",
+                    "Usus Halus",
+                    "Hati"
+                ],
+                correctAnswer: "Usus Halus",
+                explanation: "Usus halus memiliki banyak lipatan dan jonjot usus (vili) yang berfungsi memperluas permukaan untuk menyerap sari-sari makanan."
+            },
+            {
+                id: 16,
+                type: "multiple_select",
+                question: "Apa saja fungsi utama dari usus besar dalam sistem pencernaan? (Pilih semua yang benar)",
+                options: [
+                    "Menghasilkan enzim amilase",
+                    "Menyerap kelebihan air dan garam mineral dari sisa makanan",
+                    "Membusukkan sisa makanan menjadi feses",
+                    "Menyerap protein dan lemak"
+                ],
+                correctAnswers: ["Menyerap kelebihan air dan garam mineral dari sisa makanan", "Membusukkan sisa makanan menjadi feses"],
+                explanation: "Di usus besar tidak ada pencernaan makanan lagi. Fungsinya adalah mengatur kadar air (menyerap kelebihan air) dan membusukkan sisa makanan dengan bantuan bakteri."
+            },
+            {
+                id: 17,
+                type: "true_false",
+                question: "Benar atau Salah: Usus halus adalah organ terpanjang pada sistem pencernaan manusia.",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Benar",
+                explanation: "Benar. Usus halus merupakan bagian terpanjang dari saluran pencernaan manusia, dengan panjang mencapai sekitar 6-7 meter untuk memaksimalkan penyerapan sari-sari makanan."
+            },
+            {
+                id: 18,
+                type: "multiple_choice",
+                question: "Organ ketiga dalam urutan sistem pencernaan manusia setelah mulut dan kerongkongan adalah...",
+                options: [
+                    "Usus Halus",
+                    "Lambung",
+                    "Tenggorokan",
+                    "Usus Besar"
+                ],
+                correctAnswer: "Lambung",
+                explanation: "Urutan sistem pencernaan manusia adalah Mulut, Kerongkongan (Esofagus), kemudian Lambung sebagai organ ketiga tempat makanan dicerna lebih lanjut secara mekanik dan kimiawi."
+            },
+            {
+                id: 19,
+                type: "multiple_select",
+                question: "Selain gigi, rongga mulut juga dibantu oleh lidah. Apa saja fungsi lidah saat mencerna makanan? (Pilih semua yang benar)",
+                options: [
+                    "Mengecap berbagai macam rasa makanan",
+                    "Menghasilkan enzim ptialin",
+                    "Membantu proses menelan makanan",
+                    "Mengatur letak makanan agar mudah dikunyah"
+                ],
+                correctAnswers: ["Mengecap berbagai macam rasa makanan", "Membantu proses menelan makanan", "Mengatur letak makanan agar mudah dikunyah"],
+                explanation: "Lidah berfungsi sebagai indera pengecap, pengatur letak makanan saat dikunyah, dan pendorong makanan saat ditelan. Enzim ptialin dihasilkan oleh kelenjar ludah, bukan lidah."
+            },
+            {
+                id: 20,
+                type: "true_false",
+                question: "Benar atau Salah: Proses pencernaan makanan manusia pertama kali dimulai ketika makanan tersebut masuk ke dalam lambung.",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Salah",
+                explanation: "Salah. Proses pencernaan sudah dimulai sejak pertama kali makanan dimasukkan ke RONGGA MULUT (dikunyah gigi dan dicampur air liur)."
+            },
+            {
+                id: 21,
+                type: "multiple_choice",
+                question: "Enzim yang berfungsi mengubah sukrosa menjadi glukosa dan fruktosa adalah...",
+                options: [
+                    "Maltase",
+                    "Laktase",
+                    "Sukrase",
+                    "Lipase"
+                ],
+                correctAnswer: "Sukrase",
+                explanation: "Enzim sukrase dihasilkan oleh dinding usus halus dan berfungsi spesifik untuk memecah sukrosa menjadi glukosa dan fruktosa."
+            },
+            {
+                id: 22,
+                type: "multiple_choice",
+                question: "Apa fungsi dari enzim laktase di dalam sistem pencernaan?",
+                options: [
+                    "Mengubah karbohidrat (amilum) menjadi gula sederhana",
+                    "Mengubah laktosa menjadi glukosa dan galaktosa",
+                    "Menggumpalkan protein kasein pada susu",
+                    "Mengubah lemak menjadi asam lemak dan gliserol"
+                ],
+                correctAnswer: "Mengubah laktosa menjadi glukosa dan galaktosa",
+                explanation: "Enzim laktase diproduksi oleh dinding usus halus dan bertugas memecah laktosa (gula susu) menjadi glukosa dan galaktosa agar mudah diserap tubuh."
+            },
+            {
+                id: 23,
+                type: "multiple_choice",
+                question: "Saluran berupa tabung otot panjang yang menjadi jalan penghubung antara rongga mulut dengan lambung dinamakan...",
+                options: [
+                    "Tenggorokan (Trakea)",
+                    "Kerongkongan (Esofagus)",
+                    "Usus Dua Belas Jari (Duodenum)",
+                    "Pita Suara"
+                ],
+                correctAnswer: "Kerongkongan (Esofagus)",
+                explanation: "Kerongkongan (Esofagus) adalah saluran pencernaan tempat lewatnya makanan dari mulut ke lambung dengan gerak peristaltik."
+            },
+            {
+                id: 24,
+                type: "multiple_choice",
+                question: "Bagian paling akhir dari saluran pencernaan yang berfungsi sebagai tempat keluarnya feses (kotoran) adalah...",
+                options: [
+                    "Rektum",
+                    "Anus",
+                    "Usus Buntu",
+                    "Kandung Kemih"
+                ],
+                correctAnswer: "Anus",
+                explanation: "Anus adalah lubang pengeluaran sisa-sisa pencernaan yang sudah membusuk berupa feses."
+            },
+            {
+                id: 25,
+                type: "multiple_choice",
+                question: "Manakah urutan perjalanan makanan pada sistem pencernaan manusia yang benar dari awal hingga akhir?",
+                options: [
+                    "Mulut - Tenggorokan - Lambung - Usus Halus - Usus Besar - Anus",
+                    "Mulut - Kerongkongan - Usus Halus - Lambung - Usus Besar - Anus",
+                    "Mulut - Kerongkongan - Lambung - Usus Besar - Usus Halus - Anus",
+                    "Mulut - Kerongkongan - Lambung - Usus Halus - Usus Besar - Anus"
+                ],
+                correctAnswer: "Mulut - Kerongkongan - Lambung - Usus Halus - Usus Besar - Anus",
+                explanation: "Urutan organ pencernaan yang benar adalah: Mulut (kunyah) -> Kerongkongan (telan) -> Lambung (cerna) -> Usus Halus (serap gizi) -> Usus Besar (serap air & busukkan) -> Anus (buang)."
+            },
+            {
+                id: 26,
+                type: "true_false",
+                question: "Benar atau Salah: Tujuan kita mengunyah makanan (pencernaan mekanik) adalah agar makanan menjadi hancur sehingga enzim pencernaan lebih mudah bekerja.",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Benar",
+                explanation: "Benar. Makanan yang berukuran kecil dan hancur akan memperluas bidang sentuh sehingga enzim (pencernaan kimiawi) dapat bekerja jauh lebih cepat dan efisien."
+            },
+            {
+                id: 27,
+                type: "multiple_choice",
+                question: "Otot lambung terus berkontraksi mengaduk-aduk makanan hingga bentuknya berubah menjadi seperti bubur (kimus). Proses ini termasuk ke dalam jenis pencernaan...",
+                options: [
+                    "Mekanik",
+                    "Kimiawi",
+                    "Absorpsi (Penyerapan)",
+                    "Ekskresi"
+                ],
+                correctAnswer: "Mekanik",
+                explanation: "Gerakan fisik mengaduk dan meremas oleh dinding lambung adalah contoh pencernaan MEKANIK karena mengubah bentuk fisik makanan."
+            },
+            {
+                id: 28,
+                type: "multiple_select",
+                question: "Manakah pernyataan di bawah ini yang BENAR mengenai pencernaan KIMIAWI? (Pilih semua yang benar)",
+                options: [
+                    "Melibatkan gigi untuk menghancurkan makanan",
+                    "Menggunakan bantuan enzim pencernaan",
+                    "Mengubah molekul makanan yang kompleks menjadi bentuk lebih sederhana",
+                    "Hanya terjadi pada usus besar"
+                ],
+                correctAnswers: ["Menggunakan bantuan enzim pencernaan", "Mengubah molekul makanan yang kompleks menjadi bentuk lebih sederhana"],
+                explanation: "Pencernaan kimiawi selalu identik dengan penggunaan ENZIM untuk merombak struktur kimia/molekul makanan agar bisa diserap usus."
+            },
+            {
+                id: 29,
+                type: "true_false",
+                question: "Benar atau Salah: Saluran tenggorokan dan kerongkongan adalah satu saluran pipa yang sama, digunakan bergantian untuk bernapas dan menelan makanan.",
+                options: ["Benar", "Salah"],
+                correctAnswer: "Salah",
+                explanation: "Salah. Tenggorokan (trakea) adalah saluran pernapasan, sedangkan Kerongkongan (esofagus) adalah saluran pencernaan makanan. Terdapat katup epiglotis yang memisahkan keduanya agar makanan tidak masuk ke paru-paru."
+            },
+            {
+                id: 30,
+                type: "multiple_select",
+                question: "Proses pencernaan di dalam rongga mulut melibatkan kerja sama beberapa bagian atau komponen. Apa sajakah komponen tersebut? (Pilih semua yang benar)",
+                options: [
+                    "Gigi",
+                    "Lidah",
+                    "Kelenjar Tiroid",
+                    "Air Liur (Saliva)"
+                ],
+                correctAnswers: ["Gigi", "Lidah", "Air Liur (Saliva)"],
+                explanation: "Pencernaan di mulut dibantu oleh Gigi (mengunyah), Lidah (memutar letak makanan), dan Air Liur (mengandung enzim ptialin untuk melunakkan dan mencerna karbohidrat)."
+            }
+        ];
+
+        // State Variables
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswers = []; // Array to handle multiple select
+        let isAnswerSubmitted = false;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const questionTypeBadge = document.getElementById('question-type-badge');
+        
+        const feedbackMessage = document.getElementById('feedback-message');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationText = document.getElementById('explanation-text');
+        
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const questionCounter = document.getElementById('question-counter');
+        const finalScoreText = document.getElementById('final-score');
+        const scoreMessage = document.getElementById('score-message');
+
+        // Event Listeners
+        startBtn.addEventListener('click', startQuiz);
+        submitBtn.addEventListener('click', checkAnswer);
+        nextBtn.addEventListener('click', loadNextQuestion);
+        restartBtn.addEventListener('click', resetQuiz);
+
+        function startQuiz() {
+            startScreen.style.display = 'none';
+            quizScreen.style.display = 'block';
+            progressContainer.style.display = 'block';
+            questionCounter.style.display = 'block';
+            loadQuestion();
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            questionCounter.textContent = `Soal ${currentQuestionIndex + 1} dari ${questions.length}`;
+        }
+
+        function loadQuestion() {
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            // Reset state
+            selectedAnswers = [];
+            isAnswerSubmitted = false;
+            optionsContainer.innerHTML = '';
+            feedbackMessage.classList.add('hidden');
+            explanationContainer.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+            submitBtn.disabled = true; // Disable until an option is selected
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            nextBtn.classList.add('hidden');
+            nextBtn.innerHTML = 'Selanjutnya <i class="fa-solid fa-arrow-right ml-2"></i>';
+            
+            updateProgress();
+
+            // Set Question Text
+            questionText.textContent = currentQuestion.question;
+
+            // Set Badge Type
+            if (currentQuestion.type === 'multiple_choice') {
+                questionTypeBadge.textContent = "Pilihan Ganda";
+                questionTypeBadge.className = "inline-block bg-blue-100 text-blue-800 text-xs px-3 py-1 rounded-full mb-3 font-semibold uppercase tracking-wide";
+            } else if (currentQuestion.type === 'true_false') {
+                questionTypeBadge.textContent = "Benar / Salah";
+                questionTypeBadge.className = "inline-block bg-purple-100 text-purple-800 text-xs px-3 py-1 rounded-full mb-3 font-semibold uppercase tracking-wide";
+            } else if (currentQuestion.type === 'multiple_select') {
+                questionTypeBadge.textContent = "Pilih Lebih Dari Satu";
+                questionTypeBadge.className = "inline-block bg-orange-100 text-orange-800 text-xs px-3 py-1 rounded-full mb-3 font-semibold uppercase tracking-wide";
+            }
+
+            // Create Options
+            currentQuestion.options.forEach(option => {
+                const optionElement = document.createElement('div');
+                
+                if (currentQuestion.type === 'multiple_select') {
+                    // Checkbox style for multiple select
+                    const checkboxId = `option-${option.replace(/\s+/g, '-').toLowerCase()}`;
+                    optionElement.className = "relative flex items-start";
+                    
+                    optionElement.innerHTML = `
+                        <div class="flex items-center h-5">
+                            <input id="${checkboxId}" type="checkbox" value="${option}" class="w-5 h-5 text-orange-600 bg-gray-100 border-gray-300 rounded focus:ring-orange-500">
+                        </div>
+                        <div class="ml-3 text-sm flex-1">
+                            <label for="${checkboxId}" class="font-medium text-gray-700 cursor-pointer p-3 border-2 border-gray-200 rounded-xl block hover:bg-gray-50 transition">${option}</label>
+                        </div>
+                    `;
+                    
+                    const checkbox = optionElement.querySelector('input');
+                    const label = optionElement.querySelector('label');
+                    
+                    checkbox.addEventListener('change', (e) => {
+                        if (isAnswerSubmitted) return;
+                        
+                        if (e.target.checked) {
+                            selectedAnswers.push(option);
+                            label.classList.add('border-orange-500', 'bg-orange-50');
+                            label.classList.remove('border-gray-200');
+                        } else {
+                            selectedAnswers = selectedAnswers.filter(ans => ans !== option);
+                            label.classList.remove('border-orange-500', 'bg-orange-50');
+                            label.classList.add('border-gray-200');
+                        }
+                        
+                        checkSubmitButtonState();
+                    });
+
+                } else {
+                    // Button style for single choice
+                    optionElement.className = 'w-full text-left p-4 border-2 border-gray-200 rounded-xl option-btn text-gray-700 font-medium cursor-pointer bg-white';
+                    optionElement.textContent = option;
+                    
+                    optionElement.addEventListener('click', () => {
+                        if (isAnswerSubmitted) return;
+
+                        // Deselect others
+                        Array.from(optionsContainer.children).forEach(child => {
+                            child.classList.remove('selected', 'border-blue-500', 'bg-blue-50');
+                        });
+                        
+                        // Select current
+                        optionElement.classList.add('selected', 'border-blue-500', 'bg-blue-50');
+                        selectedAnswers = [option];
+                        
+                        checkSubmitButtonState();
+                    });
+                }
+                optionsContainer.appendChild(optionElement);
+            });
+        }
+
+        function checkSubmitButtonState() {
+            if (selectedAnswers.length > 0) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function checkAnswer() {
+            if (selectedAnswers.length === 0) return;
+            isAnswerSubmitted = true;
+            submitBtn.classList.add('hidden');
+            
+            const currentQuestion = questions[currentQuestionIndex];
+            let isCorrect = false;
+
+            if (currentQuestion.type === 'multiple_select') {
+                // Check if arrays contain same elements
+                const correctArr = currentQuestion.correctAnswers.sort();
+                const selectedArr = selectedAnswers.sort();
+                isCorrect = JSON.stringify(correctArr) === JSON.stringify(selectedArr);
+                
+                // Highlight UI for Multiple Select
+                const checkboxes = optionsContainer.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(cb => {
+                    cb.disabled = true;
+                    const label = cb.nextElementSibling || cb.parentElement.nextElementSibling.querySelector('label');
+                    
+                    if (currentQuestion.correctAnswers.includes(cb.value)) {
+                        // Correct answer (should have been checked)
+                        label.classList.add('border-green-500', 'bg-green-100', 'text-green-800');
+                        label.classList.remove('border-gray-200', 'border-orange-500', 'bg-orange-50');
+                    } else if (cb.checked && !currentQuestion.correctAnswers.includes(cb.value)) {
+                        // Wrongly selected
+                        label.classList.add('border-red-500', 'bg-red-100', 'text-red-800');
+                        label.classList.remove('border-orange-500', 'bg-orange-50');
+                    }
+                });
+
+            } else {
+                isCorrect = selectedAnswers[0] === currentQuestion.correctAnswer;
+                
+                // Highlight UI for Single Choice
+                Array.from(optionsContainer.children).forEach(optionBtn => {
+                    optionBtn.style.pointerEvents = 'none'; // Disable clicks
+                    if (optionBtn.textContent === currentQuestion.correctAnswer) {
+                        optionBtn.classList.add('correct', 'border-green-500');
+                        optionBtn.classList.remove('selected', 'border-blue-500', 'bg-blue-50');
+                    } else if (optionBtn.classList.contains('selected') && !isCorrect) {
+                        optionBtn.classList.add('incorrect', 'border-red-500');
+                        optionBtn.classList.remove('selected', 'border-blue-500', 'bg-blue-50');
+                    }
+                });
+            }
+
+            // Handle Score & Feedback UI
+            feedbackMessage.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800');
+            
+            if (isCorrect) {
+                score++;
+                feedbackMessage.classList.add('bg-green-100', 'text-green-800');
+                feedbackIcon.className = "fa-solid fa-circle-check text-2xl";
+                feedbackText.textContent = "Hebat! Jawaban kamu benar.";
+            } else {
+                feedbackMessage.classList.add('bg-red-100', 'text-red-800');
+                feedbackIcon.className = "fa-solid fa-circle-xmark text-2xl";
+                if(currentQuestion.type === 'multiple_select'){
+                    feedbackText.textContent = "Kurang tepat! Perhatikan jawaban yang disorot hijau.";
+                } else {
+                     feedbackText.textContent = `Kurang tepat. Jawaban yang benar adalah: ${currentQuestion.correctAnswer}`;
+                }
+            }
+
+            // Show Explanation
+            explanationText.textContent = currentQuestion.explanation;
+            explanationContainer.classList.remove('hidden');
+            
+            // Show Next Button
+            nextBtn.classList.remove('hidden');
+            
+            // If last question, change text
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.innerHTML = 'Lihat Skor Akhir <i class="fa-solid fa-flag-checkered ml-2"></i>';
+            } else {
+                nextBtn.innerHTML = 'Selanjutnya <i class="fa-solid fa-arrow-right ml-2"></i>';
+            }
+        }
+
+        function loadNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.style.display = 'none';
+            progressContainer.style.display = 'none';
+            questionCounter.style.display = 'none';
+            resultScreen.style.display = 'block';
+
+            finalScoreText.textContent = `${score} / ${questions.length}`;
+            
+            const percentage = (score / questions.length) * 100;
+            if (percentage >= 80) {
+                scoreMessage.textContent = "Luar biasa! Kamu adalah ahli sistem pencernaan!";
+                createConfetti();
+            } else if (percentage >= 50) {
+                scoreMessage.textContent = "Bagus sekali! Sedikit lagi belajar kamu akan sempurna.";
+            } else {
+                scoreMessage.textContent = "Jangan menyerah! Ayo baca kembali materi dan coba lagi.";
+            }
+        }
+
+        function resetQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultScreen.style.display = 'none';
+            startScreen.style.display = 'block';
+            
+            // Clear confetti
+            const confettis = document.querySelectorAll('.confetti');
+            confettis.forEach(c => c.remove());
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                
+                // Random position, color and animation delay
+                confetti.style.left = Math.random() * 100 + 'vw';
+                const colors = ['#fcd34d', '#34d399', '#60a5fa', '#f472b6', '#a78bfa'];
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                confetti.style.animationDuration = Math.random() * 2 + 2 + 's';
+                
+                document.body.appendChild(confetti);
+            }
+        }
+    </script>
+</body>
+</html>
